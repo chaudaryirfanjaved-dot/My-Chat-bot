@@ -1,0 +1,173 @@
+/**
+ * SINGLE FILE CHATBOT
+ * Uses YOUR OWN API (Custom Platform)
+ * Node.js + Express + Modern UI
+ */
+
+import express from "express";
+import fetch from "node-fetch";
+
+const app = express();
+app.use(express.json());
+
+/* ================= YOUR API CONFIG ================= */
+
+// 🔹 AAPKI API URL
+const CUSTOM_API_URL = "https://your-api-domain.com/chat";
+
+// 🔹 AAPKI API KEY
+const CUSTOM_API_KEY = "PASTE_YOUR_OWN_API_KEY";
+
+// 🔹 API KEY HEADER NAME
+// example: "x-api-key" OR "authorization"
+const API_KEY_HEADER = "x-api-key";
+
+/* =================================================== */
+
+const html = `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Custom AI Chatbot</title>
+<style>
+body{
+  margin:0;
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#020617,#0f172a,#020617);
+  font-family:Segoe UI,Inter;
+}
+#box{
+  width:420px;
+  height:620px;
+  background:rgba(2,6,23,.9);
+  border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,.8);
+  display:flex;
+  flex-direction:column;
+}
+header{
+  padding:14px;
+  text-align:center;
+  font-weight:700;
+  color:#38bdf8;
+  border-bottom:1px solid #1e293b;
+}
+#chat{
+  flex:1;
+  padding:14px;
+  overflow-y:auto;
+}
+.msg{
+  max-width:80%;
+  padding:10px 14px;
+  margin:8px 0;
+  border-radius:12px;
+  font-size:14px;
+}
+.user{
+  background:#2563eb;
+  color:#fff;
+  margin-left:auto;
+}
+.bot{
+  background:#020617;
+  color:#e5e7eb;
+  border:1px solid #1e293b;
+}
+#input{
+  display:flex;
+  border-top:1px solid #1e293b;
+}
+input{
+  flex:1;
+  padding:12px;
+  background:#020617;
+  border:none;
+  color:#fff;
+  outline:none;
+}
+button{
+  width:80px;
+  border:none;
+  background:#38bdf8;
+  font-weight:700;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div id="box">
+  <header>⚡ Custom AI Chatbot</header>
+  <div id="chat"></div>
+  <div id="input">
+    <input id="text" placeholder="Type message..." />
+    <button onclick="send()">Send</button>
+  </div>
+</div>
+
+<script>
+async function send(){
+  const input = document.getElementById("text");
+  const chat  = document.getElementById("chat");
+  const msg   = input.value.trim();
+  if(!msg) return;
+
+  chat.innerHTML += '<div class="msg user">'+msg+'</div>';
+  input.value="";
+  chat.scrollTop = chat.scrollHeight;
+
+  const res = await fetch("/api",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ message: msg })
+  });
+
+  const data = await res.json();
+  chat.innerHTML += '<div class="msg bot">'+data.reply+'</div>';
+  chat.scrollTop = chat.scrollHeight;
+}
+</script>
+
+</body>
+</html>
+`;
+
+app.get("/", (_, res) => res.send(html));
+
+/* ========== CHAT API ROUTE ========== */
+app.post("/api", async (req, res) => {
+  const userMessage = req.body.message;
+
+  try {
+    const apiResponse = await fetch(CUSTOM_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        [API_KEY_HEADER]: CUSTOM_API_KEY
+      },
+      body: JSON.stringify({
+        message: userMessage
+      })
+    });
+
+    const data = await apiResponse.json();
+
+    res.json({
+      reply: data.reply || "No reply from API"
+    });
+
+  } catch (error) {
+    res.json({
+      reply: "❌ Your API is not responding"
+    });
+  }
+});
+
+app.listen(3000, () => {
+  console.log("✅ Chatbot running at http://localhost:3000");
+});
